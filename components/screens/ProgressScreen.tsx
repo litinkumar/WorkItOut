@@ -4,7 +4,7 @@ import { TrendChart } from "../TrendChart";
 import { Progress } from "../ui/progress";
 import { TrendingUp, Calendar, Target, Award, Zap, Medal, Trophy } from "lucide-react";
 import { Badge } from "../ui/badge";
-import { supabaseAPI, Workout } from "../../utils/supabase/supabase-api";
+import { supabaseAPI, Workout, Profile } from "../../utils/supabase/supabase-api";
 import { useState, useEffect } from "react";
 import { useScrollToTop } from "../../hooks/useScrollToTop";
 import { useKeyboardInset } from "../../hooks/useKeyboardInset";
@@ -62,6 +62,7 @@ export function ProgressScreen() {
     monthlyTarget: 20
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [profile, setProfile] = useState<Profile | null>(null);
 
   // Fetch recent workouts and compute stats
   useEffect(() => {
@@ -99,13 +100,39 @@ export function ProgressScreen() {
     fetchProgressData();
   }, []);
 
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const profileData = await supabaseAPI.getMyProfile();
+        setProfile(profileData);
+      } catch (error) {
+        console.error("Failed to fetch profile:", error);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+  const getDisplayName = () => {
+    if (profile?.display_name) {
+      return profile.display_name;
+    }
+    if (profile?.first_name && profile?.last_name) {
+      return `${profile.first_name} ${profile.last_name}`;
+    }
+    if (profile?.first_name) {
+      return profile.first_name;
+    }
+    return "User";
+  };
+
   return (
     <div ref={scrollRef} className="pt-safe p-6 space-y-6 max-w-md mx-auto pb-20">
       {/* Header */}
       <div className="text-center space-y-2">
         <div className="flex items-center justify-center gap-2">
           <TrendingUp size={24} className="text-[var(--warm-sage)]" />
-          <h1 className="text-2xl font-medium text-[var(--warm-brown)]">Progress</h1>
+          <h1 className="text-2xl font-medium text-[var(--warm-brown)]">{getDisplayName()}'s Progress</h1>
         </div>
         <p className="text-[var(--warm-brown)]/70">Track your fitness journey</p>
       </div>
